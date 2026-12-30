@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Kontroll av klippen</title><canvas id="duk" width="300" height="300"></canvas>
+<script type="module">
+import { Scen3d } from './scen3d.js';
+import { SCENER } from './scener.js';
+import { matScen } from './kontroll.js';
+try {
+  const scen = new Scen3d(document.getElementById('duk')); scen.utanBild = true;
+  const bara = new URLSearchParams(location.search).get('id'), ut = [], tider = [];
+  for (const s of SCENER) for (const lage of s.lage) {
+    if (bara && !bara.split(',').includes(s.id)) continue;
+    if (s.anim && !(s.kids && lage === 'kids') && !bara) { const bas = SCENER.find((x) => x.id === s.anim); if (bas.vem.join() === s.vem.join() && (bas.klader || '') === (s.klader || '')) continue; }
+    const t0 = performance.now(); scen.visa(s, lage); tider.push(performance.now() - t0);
+    ut.push({ id: s.id, lage, anim: s.anim || s.id, vem: scen.scen.vem.join('+'), tid: s.tid, sluten: scen.sluten, utokad: +scen.utokad.toFixed(3), x0: scen.par.map((p) => +(p.s * p.nycklar[0].x).toFixed(3)), ...matScen(scen) });
+  }
+  window.rapport = ut; window.byggtid = [Math.round(tider.reduce((a, b) => a + b, 0) / tider.length), Math.round(Math.max(...tider))];
+} catch (e) { window.fel = String(e && e.stack || e); }
+// felsökning: ett handspår som det är lagt, och mätvärdena kring en tid
+import { armbage } from './motor/engine.js'; import { V } from './motor/karna/matte.js'; import { matBild } from './kontroll.js';
+window.spar = (id, lage, vem, hand) => { const sc = new Scen3d(document.getElementById('duk')); sc.utanBild = true; sc.visa(SCENER.find((x) => x.id === id), lage);
+  const p = sc.par.find((q) => q.id === vem), sida = hand === 'H' ? 1 : -1, fig = p.f.L.figur;
+  return p.spar[hand].map((k) => { const a = armbage(fig.axel[hand], k.W, sida, k.phi, fig), u = V.norm(V.sub(a.W, a.E));
+    return [+k.t.toFixed(2), k.W.map((x) => +x.toFixed(2)), k.E ? k.E.map((x) => +x.toFixed(2)) : null, Math.round(k.phi * 57.3), Math.round(Math.acos(Math.max(-1, Math.min(1, V.dot(u, k.d)))) * 57.3)]; }); };
+window.mat = (id, lage, t0, t1, vem, hand) => { const sc = new Scen3d(document.getElementById('duk')); sc.utanBild = true; sc.visa(SCENER.find((x) => x.id === id), lage); const ut = [];
+  for (let t = t0; t <= t1; t += 1 / 30) { sc.rita(t); const m = matBild(sc).ut.filter((r) => r.vem === vem && (r.hand === hand || r.hand === 'HV')); const v = {}; for (const r of m) if (!(r.kat in v) || r.v > v[r.kat][0]) v[r.kat] = [+r.v.toFixed(3), r.del]; ut.push([+t.toFixed(2), Math.round(sc.par.find((q) => q.id === vem).nu[hand].phi * 57.3), v]); }
+  return ut; };
+window.Scen3d = Scen3d; window.SCENER = SCENER;
+window.klar = true;
+</script>

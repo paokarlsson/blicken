@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Passa blicken</title>
+<meta name="claude:search" content="Sällskapsspel på svenska om kroppsspråk för 2–8 spelare runt en mobil. Tecknade 3D-figurer spelar korta scener utan ord om kärlek, jobbet, gymmet, kompisar, släkten och familjen, och spelarna tolkar, gissar forskningen, gör charader och utmaningar. Har ett kidsläge för 10–14 år och ett vuxenläge. Partylek med faktakort och källor.">
+<style>
+@font-face{font-family:Onest;src:url(typsnitt/onest-latin.woff2) format('woff2');font-weight:100 900}
+:root{--blad:#fff8ee;--fyll:#f1e6d6;--text:#1d0710;--svag:#6a5560;--linje:#e3d3c0;--farg:#ffc21a;--ljus:#ffdd78;--svart:#1d0710;--ratt:#0b6b3a;color-scheme:light}
+:root[data-lage=vuxen]{--blad:#2b0815;--fyll:#4a1427;--text:#fff1e8;--svag:#e9bfc0;--linje:#6a2a3e;--ratt:#8ee0b4;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--blad);color:var(--text);font:16px/1.4 Onest,system-ui,sans-serif;overflow:hidden}
+#app{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+h1,h2,p,ul{margin:0}
+h1{font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.18;font-weight:750;text-wrap:balance}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="app">
+<style>
+#scen{position:relative;overflow:hidden;background:var(--farg);transition:background .5s}
+#scen::before{content:"";position:absolute;left:50%;top:8%;width:min(86%,75vh);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:var(--ljus);transition:background .5s}
+#duk{position:absolute;inset:0;width:100%;height:100%}
+#skylt{position:absolute;left:10px;top:10px;max-width:calc(100% - 72px);padding:3px 10px 4px;border-radius:99px;background:var(--farg);color:var(--svart);font-weight:700;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .5s}
+#skylt:empty{display:none}
+#stang{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:none;display:grid;place-items:center}
+#stang::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--svart)}
+#stang svg{position:relative}
+</style>
+  <div id="scen"><canvas id="duk" aria-label="Tecknad scen utan ord"></canvas><p id="skylt"></p>
+    <button id="stang" aria-label="Avsluta" hidden><svg width="18" height="18" viewBox="0 0 18 18" stroke="#fff1e8" stroke-width="2.6" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
+<style>
+/* Bladet får högst drygt halva skärmen, så att scenen alltid syns. Med Läs mer öppet får det växa. */
+#blad{background:var(--blad);border-radius:28px 28px 0 0;margin-top:-28px;position:relative;padding:18px 18px 0;max-height:56dvh;overflow-y:auto;display:grid;grid-auto-rows:max-content;gap:10px;align-content:start}
+#blad.val{max-height:68dvh}
+#blad.mer{max-height:82dvh}
+#blad::after{content:"";height:max(4px,env(safe-area-inset-bottom))}
+.fot{position:sticky;bottom:0;background:var(--blad);padding:6px 0 10px;display:grid;gap:2px;z-index:1}
+#blad>*{width:100%;max-width:460px;justify-self:center}
+.svag{color:var(--svag);font-size:14px}
+.stor,.val{width:100%;min-height:48px;border-radius:18px;padding:10px 18px;font-weight:700;text-align:left}
+.stor{background:var(--farg);color:var(--svart);text-align:center;border-radius:99px}
+.stor small,.val small{display:block;font-weight:500;font-size:14px;opacity:.85}
+.tyst{background:none;width:100%;min-height:44px;font-weight:650;color:var(--svag);text-decoration:underline;text-underline-offset:4px}
+.svar{display:grid;gap:6px;padding-bottom:12px}.val{background:var(--fyll);font-weight:600;min-height:44px;padding:8px 16px}
+.val:active{background:var(--farg);color:var(--svart)}
+.rad{display:flex;gap:8px;align-items:center}
+.rad input{flex:1;min-height:48px;border-radius:14px;border:0;background:var(--fyll);padding:0 14px;font-size:17px}
+.rad button,.liten{min-height:48px;min-width:48px;border-radius:14px;background:var(--fyll);padding:0 16px;font-weight:650}
+.rad .stor{background:var(--farg);color:var(--svart);border-radius:99px}
+.namn{display:flex;flex-wrap:wrap;gap:8px}
+.namn button{min-height:44px;border-radius:99px;background:var(--fyll);padding:0 16px;font-weight:650}
+.namn button[aria-pressed=true]{background:var(--text);color:var(--blad)}
+#amnen{gap:6px}#amnen button{padding:0 13px}
+.utfall{display:grid;gap:8px}
+.utfall div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-weight:650}
+.utfall .vinst{color:var(--ratt)}
+.utfall i{grid-column:1/-1;height:8px;border-radius:9px;background:var(--fyll);overflow:hidden}
+.utfall i::before{content:"";display:block;height:100%;width:var(--w);border-radius:9px;background:var(--farg)}
+.utfall small{grid-column:1/-1;font-size:14px;font-weight:450;color:var(--svag)}
+.prata,.fakta{border-top:1px solid var(--linje);padding-top:10px}
+.fakta b{display:block}
+.fakta a{font-size:14px;color:var(--svag)}
+.hemlig{background:var(--fyll);border-radius:18px;padding:14px;font-size:21px;font-weight:750;line-height:1.2;text-align:center;text-wrap:balance}
+#tal{font-size:44px;font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--farg)}
+.andar{display:flex;justify-content:space-between;gap:20px;font-size:14px;color:var(--svag);margin-top:-12px}
+.andar span:last-child{text-align:right}
+.tid{display:flex;gap:12px;align-items:center;font-weight:750;font-variant-numeric:tabular-nums}
+.tid i{flex:1;height:10px;border-radius:9px;background:var(--fyll);overflow:hidden}
+.tid i::before{content:"";display:block;height:100%;width:var(--w,100%);background:var(--farg);border-radius:9px}
+.kallor{list-style:none;padding:0;display:grid;gap:14px;font-size:15px}
+.kallor a{display:block;color:var(--svag);font-size:14px}
+@media(min-width:820px){#app{grid-template:minmax(0,1fr)/minmax(0,1fr) 440px}#blad,#blad.mer{border-radius:0;margin:0;max-height:none;height:100dvh;align-content:center;padding:32px 32px 0}}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style>
+  <main id="blad" aria-live="polite"><h1>Passa blicken</h1><p>Ställer fram figurerna …</p></main>
+</div>
+<script type="module">
+import { scenMed } from './scener.js';
+import { losScen } from './roller.js';
+import { AMNEN, FAKTA, FAKTAKORT, REGLER } from './kort.js';
+import { byggLek, kortet, vinnare, priser, enighet, samsyn, amnenFor, tolkningsscener, faktatext, LANGDER, SORTNAMN } from './spel.js';
+
+const $ = (id) => document.getElementById(id), blad = $('blad'), rot = document.documentElement;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const lista = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' och ' + a.at(-1));
+const minne = {
+  las(nyckel, annars) { try { return JSON.parse(localStorage.getItem('passa-blicken-' + nyckel)) ?? annars; } catch { return annars; } },
+  spara(nyckel, v) { try { localStorage.setItem('passa-blicken-' + nyckel, JSON.stringify(v)); } catch {} },
+};
+const TID_CHARAD = 45;
+let scen3d = null, start = performance.now(), klocka = null;
+// namn är de sparade namnen. spelare är de som är med i matchen: namnen, eller numrerade platser när man spelar utan namn (anonym).
+const TOM = () => ({ vy: 'start', lage: null, namn: [], spelare: [], anonym: false, antal: 4, amnen: null, langd: 12 });
+let S = { ...TOM(), namn: minne.las('spelare', []).filter((n) => typeof n === 'string').slice(0, 8) };
+
+/* ------------------------------------------------------------------ scenen */
+function visaScen(id, lage, plats) {
+  const s = losScen(scenMed(id), lage), a = AMNEN[s.amne];
+  rot.style.setProperty('--farg', a.farg); rot.style.setProperty('--ljus', a.ljus);
+  $('skylt').textContent = plats || '';
+  const nyckel = id + '/' + lage;
+  if (visaScen.nu !== nyckel) { visaScen.nu = nyckel; visaScen.arg = [scenMed(id), lage]; start = performance.now(); if (scen3d) scen3d.visa(...visaScen.arg); }
+}
+const K = () => kortet(S.lek[S.nr], S.lage, S.spelare);
+/** Kortets scen. Kort som har ett eget ämne (tema) får ämnets färg, även när bakgrundsscenen är lånad. */
+function visaKortetsScen(k) {
+  visaScen(k.scenId, S.lage, k.typ === 'scen' ? k.plats : '');
+  const a = AMNEN[k.tema]; if (a) { rot.style.setProperty('--farg', a.farg); rot.style.setProperty('--ljus', a.ljus); }
+}
+/** Så mycket av duken som är täckt upptill (skylt och kryss) och nedtill (bladets rundade kant), i bildpunkter. */
+function matMarginal() {
+  if (!scen3d) return;
+  const bred = matchMedia('(min-width:820px)').matches, skylt = $('skylt').offsetHeight;
+  scen3d.marginal = { topp: Math.max(skylt ? skylt + 22 : 0, $('stang').hidden ? 0 : 46), botten: bred ? 0 : 30 };
+}
+
+/* ------------------------------------------------------------------ matchen */
+function nyMatch() {
+  const sedda = minne.las('sedda', []);
+  // Utan namn är spelarna bara platser i kön: inga poäng, och inga kort som pekar ut någon.
+  const spelare = S.anonym ? Array.from({ length: S.antal }, (_, i) => 'Spelare ' + (i + 1)) : S.namn.slice();
+  const lek = byggLek({ lage: S.lage, amnen: S.amnen, antal: S.langd, antalSpelare: spelare.length, anonym: S.anonym, sedda });
+  S = { ...S, spelare, lek, nr: 0, poang: Object.fromEntries(spelare.map((n) => [n, 0])), stat: Object.fromEntries(spelare.map((n) => [n, { lika: 0, ratt: 0, scen: 0, roster: 0, kanner: 0, bok: 0 }])), visade: [], logg: [] };
+  borjaKort();
+}
+function borjaKort() {
+  const k = K();
+  Object.assign(S, { tur: 0, roster: [], vann: [], faktaNu: null, gissning: null, vy: { scen: 'pass', fakta: 'pass', vem: 'pass', jag: 'pass', prata: 'prata', charad: 'charad1', utmaning: 'utm1' }[k.typ] });
+  rita();
+}
+function ge(platser, sort) { if (!S.anonym) for (const i of platser) { const n = S.spelare[i]; S.poang[n]++; S.stat[n][sort] = (S.stat[n][sort] || 0) + 1; } S.vann = platser; }
+/** Turordningen för kortet, som platser i spelarlistan. I Gissa mig med namn svarar huvudpersonen först. */
+function turordning(k) { const alla = S.spelare.map((_, i) => i); return k.typ === 'jag' && k.aktor != null ? [k.aktor, ...alla.filter((i) => i !== k.aktor)] : alla; }
+const vemsTur = (k) => turordning(k)[S.tur];
+/** Namnet på huvudpersonen i Gissa mig, eller '' när alla svarar om sig själva. */
+const huvudperson = (k) => (k.typ === 'jag' && k.aktor != null ? esc(S.spelare[k.aktor]) : '');
+function visaFakta(id) { S.faktaNu = id && !S.visade.includes(id) ? id : null; if (S.faktaNu) S.visade.push(id); }
+function rosta(v) {
+  const k = K();
+  S.roster[vemsTur(k)] = v;
+  if (S.tur + 1 < S.spelare.length) { S.tur++; S.vy = 'pass'; }
+  else {
+    const vann = vinnare(k, S.roster);
+    if (k.typ === 'vem') { for (const r of S.roster) S.stat[S.spelare[r]].roster++; ge(vann, 'lika'); }
+    else if (k.typ === 'jag') {
+      // Poäng till dem som gissade rätt, och till huvudpersonen om minst hälften gjorde det. Utan namn jämförs bara svaren.
+      ge(vann.filter((i) => i !== k.aktor), 'kanner'); if (vann.includes(k.aktor)) ge([k.aktor], 'bok'); S.vann = vann;
+      if (k.aktor == null) S.logg.push({ fraga: k.fraga, e: enighet(k, S.roster) });
+    } else ge(vann, k.typ === 'fakta' ? 'ratt' : 'lika');
+    if (k.typ === 'fakta') { S.faktaNu = k.fakta; if (!S.visade.includes(k.fakta)) S.visade.push(k.fakta); } else visaFakta(k.fakta);
+    if (k.typ === 'scen') S.logg.push({ fraga: k.fraga, e: enighet(k, S.roster) });   // till kvällens samsyn
+    S.vy = 'svar';
+  }
+  rita();
+}
+function nasta() {
+  const sedda = minne.las('sedda', []).filter((x) => x !== S.lek[S.nr].id).concat(S.lek[S.nr].id).slice(-140);
+  minne.spara('sedda', sedda);
+  S.nr++;
+  if (S.nr >= S.lek.length) { S.vy = 'slut'; rita(); } else borjaKort();
+}
+const stallning = () => `<p class="svag">Ställning: ${S.spelare.map((n) => [n, S.poang[n]]).sort((a, b) => b[1] - a[1]).map(([n, p]) => `${esc(n)} ${p}`).join(' · ')}</p>`;
+const sortnamn = (k) => (k.typ === 'scen' ? AMNEN[k.amne].namn + (k.hjalp ? ' · Vad hade hjälpt?' : '') : k.prova ? 'Prova' : k.typ === 'fakta' && k.omrade ? 'Fakta' : SORTNAMN[k.typ]) + (k.omrade ? ' · ' + esc(k.omrade) : '');
+const kortrad = (k) => `<p class="svag">Kort ${S.nr + 1} av ${S.lek.length} · ${sortnamn(k)}</p>`;
+const fot = (html) => `<div class="fot">${html}</div>`;
+/** Knappen som fäller ut det som är för de extra nyfikna. */
+const merknapp = (text = 'Läs mer') => `<button class="tyst" id="mer" aria-expanded="${!!S.mer}">${S.mer ? 'Visa mindre' : text}</button>`;
+function kopplaMer() { if ($('mer')) $('mer').onclick = () => { S.mer = !S.mer; rita(); const m = $('mertext'); if (m) blad.scrollTop = m.offsetTop - 14; }; }
+const nastaknapp = () => `<button class="stor" id="nasta">${S.nr + 1 >= S.lek.length ? 'Se resultatet' : 'Nästa kort'}</button>`;
+function faktaruta(id) {
+  const f = id && faktatext(id, S.lage);
+  return f ? `<p class="fakta" id="mertext"><b>Visste du?</b>${esc(f.text)}${f.underlag ? ` Underlag: ${esc(f.underlag.toLowerCase())}.` : ''} <a href="${esc(f.url)}" target="_blank" rel="noopener">Källa: ${esc(f.kalla)}</a></p>` : '';
+}
+function startaKlocka(sek, vidSlut) {
+  const slut = Date.now() + sek * 1000;
+  const tick = () => {
+    const kvar = Math.max(0, slut - Date.now()), el = $('tid');
+    if (el) { el.querySelector('i').style.setProperty('--w', kvar / (sek * 10) + '%'); el.querySelector('span').textContent = Math.ceil(kvar / 1000) + ' s'; }
+    if (!kvar) { clearInterval(klocka); klocka = null; vidSlut(); }
+  };
+  klocka = setInterval(tick, 100); tick();
+}
+const tidrad = '<p class="tid" id="tid"><i></i><span></span></p>';
+
+/* ------------------------------------------------------------------ vyerna */
+const VYER = {
+  start() {
+    rot.removeAttribute('data-lage');
+    visaScen('skrattet', 'kids');
+    blad.innerHTML = `<h1>Passa blicken</h1><p>Sällskapsspelet om allt vi säger utan ord.</p>
+      <button class="stor" id="kids">Kidsläge<small>10–14 år, för hela familjen</small></button>
+      <button class="stor" id="vuxen">Vuxenläge<small>Kärlek, jobb och vassare skämt</small></button>
+      <button class="tyst" id="om">Om spelet och källorna</button>`;
+    $('kids').onclick = () => { S.lage = 'kids'; S.amnen = null; S.vy = 'spelare'; rita(); };
+    $('vuxen').onclick = () => { S.vy = 'vuxenfraga'; rita(); };
+    $('om').onclick = () => { S.lage = S.lage || 'kids'; S.vy = 'kallor'; rita(); };
+  },
+  vuxenfraga() {
+    rot.dataset.lage = 'vuxen'; visaScen('nastan', 'vuxen');
+    blad.innerHTML = `<h2>Är alla runt bordet vuxna?</h2><p>Vuxenläget har flörtiga scener och vassare skämt.</p>
+      ${fot('<button class="stor" id="ja">Ja, kör vuxenläget</button><button class="tyst" id="nej">Ta kidsläget i stället</button>')}`;
+    $('ja').onclick = () => { S.lage = 'vuxen'; S.amnen = null; S.vy = 'spelare'; rita(); };
+    $('nej').onclick = () => { S.lage = 'kids'; S.amnen = null; S.vy = 'spelare'; rita(); };
+  },
+  spelare() {
+    visaScen(S.lage === 'kids' ? 'skrattet' : 'nastan', S.lage);
+    const full = S.namn.length >= 8;
+    blad.innerHTML = `<p class="svag">${S.lage === 'kids' ? 'Kidsläge' : 'Vuxenläge'} · 2–8 spelare</p><h2>Vilka är med?</h2>
+      <div class="namn">${S.namn.map((n, i) => `<button data-i="${i}" aria-label="Ta bort ${esc(n)}">${esc(n)} ×</button>`).join('')}</div>
+      <form class="rad" ${full ? 'hidden' : ''}><input id="namn" maxlength="14" placeholder="Namn" aria-label="Namn" autocomplete="off"><button>Lägg till</button></form>
+      ${fot(`${S.namn.length < 2 ? '' : '<button class="stor" id="vidare">Vidare</button>'}<button class="tyst" id="utan">Spela utan namn</button><button class="tyst" id="titta">Titta på scenerna utan att spela</button>`)}`;
+    const spara = () => { minne.spara('spelare', S.namn); rita(); };
+    blad.querySelectorAll('.namn button').forEach((b) => b.onclick = () => { S.namn.splice(+b.dataset.i, 1); spara(); });
+    blad.querySelector('form').onsubmit = (e) => {
+      e.preventDefault(); const n = $('namn').value.trim();
+      if (!n) return;
+      if (S.namn.some((m) => m.toLowerCase() === n.toLowerCase())) { $('namn').value = ''; $('namn').placeholder = 'Namnet är upptaget'; return; }
+      S.namn.push(n); spara(); if ($('namn')) $('namn').focus();
+    };
+    if ($('vidare')) $('vidare').onclick = () => { S.anonym = false; S.vy = 'amnen'; rita(); };
+    $('utan').onclick = () => { S.vy = 'antal'; rita(); };
+    $('titta').onclick = () => { S.vy = 'titta'; S.nr = 0; rita(); };
+  },
+  /* Utan namn: bara hur många som är med. Inga poäng, och ingen ser vem som svarade vad. */
+  antal() {
+    visaScen(S.lage === 'kids' ? 'skrattet' : 'nastan', S.lage);
+    blad.innerHTML = `<p class="svag">Utan namn räknas inga poäng. Ni ser bara hur bordet svarade.</p><h2>Hur många är ni?</h2>
+      <div class="namn" id="antal">${[2, 3, 4, 5, 6, 7, 8].map((n) => `<button data-n="${n}" aria-pressed="${S.antal === n}">${n}</button>`).join('')}</div>
+      ${fot('<button class="stor" id="vidare">Vidare</button><button class="tyst" id="medNamn">Skriv namn i stället</button>')}`;
+    blad.querySelectorAll('#antal button').forEach((b) => b.onclick = () => { S.antal = +b.dataset.n; rita(); });
+    $('vidare').onclick = () => { S.anonym = true; S.vy = 'amnen'; rita(); };
+    $('medNamn').onclick = () => { S.vy = 'spelare'; rita(); };
+  },
+  amnen() {
+    const alla = amnenFor(S.lage);
+    if (!S.amnen) S.amnen = alla.map(([id]) => id);
+    visaScen(S.lage === 'kids' ? 'skrattet' : 'nastan', S.lage);
+    const allt = S.amnen.length === alla.length;
+    blad.innerHTML = `<h2>Hur länge?</h2>
+      <div class="namn" id="langd">${LANGDER.map(([namn, n]) => `<button data-n="${n}" aria-pressed="${S.langd === n}">${namn}, ${n} kort</button>`).join('')}</div>
+      <h2>Vad ska det handla om?</h2>
+      <div class="namn" id="amnen"><button id="allt" aria-pressed="${allt}">Allt</button>${alla.map(([id, a]) => `<button data-id="${id}" aria-pressed="${S.amnen.includes(id)}">${a.namn}</button>`).join('')}</div>
+      ${fot(S.amnen.length ? '<button class="stor" id="kor">Börja spela</button>' : '<p class="svag">Välj minst ett ämne.</p>')}`;
+    $('allt').onclick = () => { S.amnen = allt ? [] : alla.map(([id]) => id); rita(); };
+    blad.querySelectorAll('#amnen button[data-id]').forEach((b) => b.onclick = () => { const id = b.dataset.id; S.amnen = S.amnen.includes(id) ? S.amnen.filter((x) => x !== id) : S.amnen.concat(id); rita(); });
+    blad.querySelectorAll('#langd button').forEach((b) => b.onclick = () => { S.langd = +b.dataset.n; rita(); });
+    if ($('kor')) $('kor').onclick = nyMatch;
+  },
+
+  /* ---- tolkning, faktakort och Vem i rummet: alla röstar i smyg */
+  pass() {
+    const k = K(), n = S.spelare[vemsTur(k)], N = S.spelare.length, hs = huvudperson(k);
+    visaKortetsScen(k);
+    let rubrik, under;
+    if (hs) {   // Gissa mig med namn: huvudpersonen svarar om sig själv, sedan gissar de andra
+      rubrik = S.tur ? `Ge mobilen till ${esc(n)}` : `Hur väl känner ni ${hs}?`;
+      under = S.tur ? `Gissa vad ${hs} svarade.` : `${hs} svarar först om sig själv, i smyg. Sen gissar ni andra.`;
+    } else {
+      const hur = k.typ === 'vem' ? 'Rösta i smyg på någon annan.' : k.typ === 'fakta' ? 'Här finns ett rätt svar. Svara i smyg.' : k.typ === 'jag' ? 'Svara om dig själv, i smyg.' : 'Svara en i taget, i smyg.';
+      rubrik = !S.tur ? esc(k.fraga) : S.anonym ? 'Ge mobilen vidare' : `Ge mobilen till ${esc(n)}`;
+      under = S.tur ? (S.anonym ? `Svar ${S.tur + 1} av ${N}` : '') : `${hur} ${S.anonym ? 'Ingen ser vem som svarade vad.' : `${esc(n)} börjar.`}`;
+    }
+    blad.innerHTML = `${kortrad(k)}<h2>${rubrik}</h2>${under ? `<p class="svag">${under}</p>` : ''}${fot(`<button class="stor" id="jag">${S.anonym ? (S.tur ? 'Min tur' : 'Jag börjar') : `Jag är ${esc(n)}`}</button>`)}`;
+    $('jag').onclick = () => { S.vy = 'rosta'; rita(); };
+  },
+  rosta() {
+    const k = K();
+    visaKortetsScen(k);
+    let val;
+    if (k.sort === 'skala') val = `<output id="tal">50</output><input type="range" id="reglage" min="0" max="100" value="50" aria-label="Svar från 0 till 100"><div class="andar"><span>${esc(k.andar[0])}</span><span>${esc(k.andar[1])}</span></div>${fot('<button class="stor" id="klar">Lås svaret</button>')}`;
+    else {
+      const alt = k.typ === 'vem' ? S.spelare.map((n, i) => [i, n]).filter(([i]) => i !== vemsTur(k)) : k.svar.map((t, i) => [i, t]);
+      val = `<div class="svar">${alt.map(([i, t]) => `<button class="val" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
+    }
+    const n = esc(S.spelare[vemsTur(k)]), hs = huvudperson(k);
+    const vem = S.anonym ? `Svar ${S.tur + 1} av ${S.spelare.length}, i smyg` : !hs ? `${n} svarar i smyg` : S.tur ? `${n} gissar: vad svarade ${hs}?` : `${hs} svarar om sig själv, i smyg`;
+    blad.innerHTML = `<p class="svag">${vem}</p><h2>${esc(k.fraga)}</h2>${val}`;
+    blad.querySelectorAll('.val').forEach((b) => b.onclick = () => rosta(+b.dataset.i));
+    if ($('reglage')) { $('reglage').oninput = () => $('tal').textContent = $('reglage').value; $('klar').onclick = () => rosta(+$('reglage').value); }
+  },
+  svar() {
+    const k = K(), N = S.spelare.length, v = S.vann, vn = v.map((i) => esc(S.spelare[i]));
+    visaKortetsScen(k);
+    let rader, rubrik;
+    const per = (etiketter) => etiketter.map((t, i) => { const w = S.spelare.filter((_, j) => S.roster[j] === i); return { t: esc(t), i, h: w.length, w: w.length / N * 100, sm: S.anonym ? '' : w.map(esc).join(', ') }; });
+    if (k.sort === 'skala') {
+      rubrik = `Bordet säger ${Math.round(S.roster.reduce((a, b) => a + b, 0) / N)} av 100`;
+      rader = S.spelare.map((n, i) => ({ t: S.anonym ? 'Ett svar' : esc(n), h: S.roster[i], w: S.roster[i], vinst: !S.anonym && v.includes(i) })).sort((a, b) => b.w - a.w);
+    } else if (k.typ === 'fakta') {
+      rubrik = `Rätt svar: ${esc(k.svar[k.ratt])}`;
+      rader = per(k.svar).filter((r) => r.h || r.i === k.ratt).map((r) => ({ ...r, vinst: r.i === k.ratt }));
+    } else if (k.typ === 'vem') {
+      rader = per(S.spelare).filter((r) => r.h).sort((a, b) => b.h - a.h).map((r) => ({ ...r, vinst: v.some((i) => S.roster[i] === r.i) }));
+      const topp = rader.filter((r) => r.h === rader[0].h).map((r) => r.t);
+      rubrik = topp.length === 1 ? `Bordet har talat: ${topp[0]}` : v.length ? `Delad seger: ${lista(topp)}` : 'Bordet är inte överens';
+    } else if (huvudperson(k)) {   // Gissa mig: staplarna visar de andras gissningar, och rätt svar är markerat
+      const facit = S.roster[k.aktor], giss = S.spelare.map((n, j) => [n, j]).filter(([, j]) => j !== k.aktor);
+      rubrik = `${huvudperson(k)}: ${esc(k.svar[facit])}`;
+      rader = k.svar.map((t, i) => { const w = giss.filter(([, j]) => S.roster[j] === i).map(([n]) => esc(n)); return { t: esc(t), i, h: w.length, w: w.length / giss.length * 100, sm: w.join(', '), vinst: i === facit }; }).filter((r) => r.h || r.vinst);
+    } else if (k.typ === 'jag') {
+      rubrik = 'Så gör bordet';
+      rader = per(k.svar).filter((r) => r.h).sort((a, b) => b.h - a.h);
+    } else {
+      rubrik = v.length === N ? 'Ni är helt överens' : k.hjalp ? (v.length ? 'Det här hade hjälpt, enligt bordet' : 'Alla hade var sin lösning') : v.length ? 'Så tolkar bordet det' : 'Alla såg olika saker';
+      rader = per(k.svar).filter((r) => r.h).map((r) => ({ ...r, vinst: v.some((i) => S.roster[i] === r.i) }));
+    }
+    // Det viktigaste först: vem som fick poäng, utfallet och frågan att prata om. Fakta och ställningen ligger bakom Läs mer.
+    const overst = !S.anonym ? (v.length ? `Poäng till ${lista(vn)}` : 'Inga poäng den här gången') : k.typ === 'fakta' ? `${v.length} av ${N} hade rätt` : `${N} svar, utan namn`;
+    const mer = S.mer ? `${faktaruta(S.faktaNu) || '<span id="mertext"></span>'}${S.anonym ? '' : stallning()}<p class="svag">Kort ${S.nr + 1} av ${S.lek.length}</p>` : '';
+    blad.innerHTML = `<p class="svag">${overst}</p><h2>${rubrik}</h2>
+      <div class="utfall">${rader.map((r) => `<div class="${r.vinst ? 'vinst' : ''}"><span>${r.t}</span><span>${r.h}</span><i style="--w:${r.w}%"></i>${r.sm ? `<small>${r.sm}</small>` : ''}</div>`).join('')}</div>
+      ${k.prata ? `<p class="prata">${esc(k.prata)}</p>` : huvudperson(k) ? `<p class="prata">${huvudperson(k)}, vilken gissning förvånade dig mest?</p>` : ''}${mer}${fot(nastaknapp() + (S.faktaNu ? merknapp() : S.anonym ? '' : merknapp('Visa ställningen')))}`;
+    $('nasta').onclick = nasta; kopplaMer();
+  },
+
+  /* ---- Prata om: en fråga att ta varvet runt, utan poäng */
+  prata() {
+    const k = K();
+    visaKortetsScen(k);
+    const vem = k.forst == null ? 'Den som vill börjar.' : `${esc(S.spelare[k.forst])} börjar.`;
+    const mer = S.mer && k.regel ? `<p class="fakta" id="mertext"><b>Spelets regel</b>${esc(k.regel)}</p>` : '';
+    blad.innerHTML = `${kortrad(k)}<h2>${esc(k.fraga)}</h2><p class="svag">${vem} Sen varvet runt, för den som vill. Inga poäng.</p>${mer}${fot(nastaknapp() + (k.regel ? merknapp() : ''))}`;
+    $('nasta').onclick = nasta; kopplaMer();
+  },
+
+  /* ---- charad: en visar, bordet får en gissning */
+  charad1() {
+    const k = K(), n = S.spelare[k.aktor];
+    visaKortetsScen(k);
+    blad.innerHTML = S.anonym
+      ? `${kortrad(k)}<h2>Ge mobilen till någon som vill visa</h2><p class="svag">Du får ett hemligt uppdrag. Ingen annan tittar.</p>${fot('<button class="stor" id="jag">Visa uppdraget</button>')}`
+      : `${kortrad(k)}<h2>Ge mobilen till ${esc(n)}</h2><p class="svag">${esc(n)} får ett hemligt uppdrag. Ingen annan tittar.</p>${fot(`<button class="stor" id="jag">Jag är ${esc(n)}, visa uppdraget</button>`)}`;
+    $('jag').onclick = () => { S.vy = 'charad2'; rita(); };
+  },
+  charad2() {
+    const k = K();
+    visaKortetsScen(k);
+    blad.innerHTML = `<p class="svag">${esc(k.rubrik)}. Visa utan ord och utan ljud:</p><p class="hemlig">${esc(k.uppdrag[k.hemlig])}</p>${fot('<button class="stor" id="redo">Redo, lägg mobilen på bordet</button>')}`;
+    $('redo').onclick = () => { S.vy = 'charad3'; rita(); };
+  },
+  charad3() {
+    const k = K();
+    visaKortetsScen(k);
+    blad.innerHTML = `<p class="svag">${esc(k.rubrik)} · bordet får en enda gissning</p><h2>${S.anonym ? 'Vad visas?' : `Vad visar ${esc(S.spelare[k.aktor])}?`}</h2>${tidrad}
+      <div class="svar">${k.uppdrag.map((t, i) => `<button class="val" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
+    const klar = (i) => { S.gissning = i; S.vy = 'charad4'; rita(); };
+    blad.querySelectorAll('.val').forEach((b) => b.onclick = () => klar(+b.dataset.i));
+    startaKlocka(TID_CHARAD, () => klar(-1));
+  },
+  charad4() {
+    const k = K(), ratt = S.gissning === k.hemlig, andra = S.spelare.map((n, i) => [i, n]).filter(([i]) => i !== k.aktor);
+    visaKortetsScen(k);
+    blad.innerHTML = ratt && S.anonym ? `<h2>Rätt gissat!</h2>${fot('<button class="stor" id="vidare">Vidare</button>')}` : ratt
+      ? `<h2>Rätt! Vem sa det först?</h2><p class="svag">${esc(S.spelare[k.aktor])} och den snabbaste får var sin poäng.</p><div class="svar">${andra.map(([i, n]) => `<button class="val" data-i="${i}">${esc(n)}</button>`).join('')}</div>`
+      : `<h2>${S.gissning < 0 ? 'Tiden är ute' : 'Fel gissat'}</h2><p>Det var: ${esc(k.uppdrag[k.hemlig])}.</p>${fot('<button class="stor" id="vidare">Vidare</button>')}`;
+    const klar = (platser) => { ge(platser, 'scen'); S.vy = 'efter'; rita(); };
+    blad.querySelectorAll('.val').forEach((b) => b.onclick = () => klar([k.aktor, +b.dataset.i]));
+    if ($('vidare')) $('vidare').onclick = () => klar([]);
+  },
+
+  /* ---- utmaning */
+  utm1() {
+    const k = K();
+    visaKortetsScen(k);
+    const utan = k.prova || S.anonym;   // Prova-kort och spel utan namn: ingen domare och inga poäng
+    blad.innerHTML = `${kortrad(k)}<h2>${esc(k.namn)}</h2><p>${esc(k.text)}</p>${fot(k.tid ? `<button class="stor" id="kor">Starta klockan, ${k.tid} sekunder</button>${utan ? '<button class="tyst" id="nasta">Hoppa över</button>' : ''}` : utan ? nastaknapp() : '<button class="stor" id="kor">Kör</button>')}`;
+    if ($('kor')) $('kor').onclick = () => { S.vy = k.tid ? 'utm2' : 'utm3'; rita(); };
+    if ($('nasta')) $('nasta').onclick = nasta;
+  },
+  utm2() {
+    const k = K();
+    visaKortetsScen(k);
+    blad.innerHTML = `<h2>${esc(k.namn)}</h2>${tidrad}<p class="svag">${esc(k.text)}</p>${fot('<button class="stor" id="klar">Klart</button>')}`;
+    const klar = () => { S.vy = k.prova || S.anonym ? 'efter' : 'utm3'; rita(); };
+    $('klar').onclick = klar; startaKlocka(k.tid, klar);
+  },
+  utm3() {
+    const k = K();
+    visaKortetsScen(k);
+    const knappar = k.avgor === 'vinnare'
+      ? k.med.map((i) => `<button class="val" data-p="${i}">${esc(S.spelare[i])} vann</button>`).join('') + `<button class="val" data-p="${k.med.join()}">Oavgjort</button>`
+      : `<button class="val" data-p="${k.med.join()}">Ja, klart godkänt</button><button class="val" data-p="">Nej, inte den här gången</button>`;
+    blad.innerHTML = `<h2>${k.avgor === 'vinnare' ? 'Vem vann?' : 'Hur gick det?'}</h2><p class="svag">Bordet avgör.</p><div class="svar">${knappar}</div>`;
+    blad.querySelectorAll('.val').forEach((b) => b.onclick = () => { ge(b.dataset.p ? b.dataset.p.split(',').map(Number) : [], 'scen'); S.vy = 'efter'; rita(); });
+  },
+  efter() {
+    const k = K(), vn = S.vann.map((i) => esc(S.spelare[i]));
+    visaKortetsScen(k);
+    blad.innerHTML = k.typ === 'utmaning' && (k.prova || S.anonym) ? `${kortrad(k)}<h2>${esc(k.namn)}</h2><p class="svag">${esc(k.text)}</p>${fot(nastaknapp())}` : S.anonym
+      ? `${kortrad(k)}<h2>${S.gissning === k.hemlig ? 'Snyggt visat' : 'Bättre lycka nästa gång'}</h2>${fot(nastaknapp())}`
+      : `${kortrad(k)}<h2>${vn.length ? `Poäng till ${lista(vn)}` : 'Inga poäng den här gången'}</h2>${stallning()}${fot(nastaknapp())}`;
+    $('nasta').onclick = nasta;
+  },
+
+  slut() {
+    visaScen(S.lage === 'kids' ? 'segern' : 'dansen', S.lage);
+    // Kvällens samsyn: var tänkte bordet mest lika, och var gick det isär? Det sista är ofta det bästa att prata om.
+    const sam = samsyn(S.logg || []);
+    const samrader = !sam ? '' : `<p class="prata"><b>Mest överens:</b> ${esc(sam.mest.fraga)}</p>${sam.minst ? `<p class="prata"><b>Mest oense:</b> ${esc(sam.minst.fraga)} Där finns något att prata om.</p>` : ''}`;
+    if (S.anonym) {
+      blad.innerHTML = `<p class="svag">Utan namn, utan poäng</p><h2>${sam ? `Ni tänkte lika till ${sam.procent} procent` : 'Tack för i kväll'}</h2>${samrader}
+        ${fot('<button class="stor" id="igen">Spela igen</button><button class="tyst" id="hem">Till start</button>')}`;
+    } else {
+      const l = S.spelare.map((n) => [n, S.poang[n]]).sort((a, b) => b[1] - a[1]), topp = l.filter((x) => x[1] === l[0][1]).map((x) => esc(x[0])), max = Math.max(1, l[0][1]);
+      const mer = S.mer ? `<span id="mertext"></span>${priser(S.spelare, S.stat).map((p) => `<p class="prata"><b>${p.titel}:</b> ${lista(p.namn.map(esc))} ${p.vad}.</p>`).join('')}
+        ${sam ? `<p class="prata"><b>Bordets samsyn:</b> ni tänkte lika till ${sam.procent} procent.</p>` : ''}${samrader}` : '';
+      blad.innerHTML = `<h2>${topp.length === l.length ? 'Ni läser rummet lika bra' : `${lista(topp)} läser rummet bäst`}</h2>
+        <div class="utfall">${l.map(([n, p]) => `<div class="${p === l[0][1] ? 'vinst' : ''}"><span>${esc(n)}</span><span>${p}</span><i style="--w:${p / max * 100}%"></i></div>`).join('')}</div>
+        ${mer}${fot(`<button class="stor" id="igen">Spela igen</button><button class="tyst" id="mer" aria-expanded="${!!S.mer}">${S.mer ? 'Visa mindre' : 'Visa kvällens titlar'}</button><button class="tyst" id="hem">Till start</button>`)}`;
+    }
+    $('igen').onclick = nyMatch; $('hem').onclick = hem; kopplaMer();
+  },
+  avsluta() {
+    blad.innerHTML = `<h2>Avsluta matchen?</h2><p class="svag">Poängen försvinner.</p>${fot('<button class="stor" id="kvar">Fortsätt spela</button><button class="tyst" id="hem">Avsluta</button>')}`;
+    $('kvar').onclick = () => { S.vy = S.fore; rita(); }; $('hem').onclick = hem;
+  },
+
+  /* ---- titta utan att spela, och källorna */
+  titta() {
+    const alla = tolkningsscener(S.lage), s = alla[S.nr % alla.length], N = alla.length;
+    visaScen(s.id, S.lage, s.plats);
+    const mer = S.mer ? `<p class="svag" id="mertext">${s.svar ? s.svar.map(esc).join(' · ') : `Från ”${esc(s.andar[0])}” till ”${esc(s.andar[1])}”`}</p>${faktaruta(s.fakta).replace(' id="mertext"', '')}<p class="prata">${esc(s.prata)}</p>` : '';
+    blad.innerHTML = `<p class="svag">Scen ${S.nr % N + 1} av ${N} · ${AMNEN[s.amne].namn}${s.hjalp ? ' · Vad hade hjälpt?' : ''}</p><h2>${esc(s.fraga)}</h2>${mer}
+      ${fot(`<div class="rad"><button id="fore" style="flex:1">Förra</button><button id="efter" class="stor" style="flex:2">Nästa</button></div>${merknapp()}`)}`;
+    $('fore').onclick = () => { S.nr = (S.nr + N - 1) % N; rita(); }; $('efter').onclick = () => { S.nr = (S.nr + 1) % N; rita(); };
+    kopplaMer();
+  },
+  kallor() {
+    visaScen('d-publik', S.lage);
+    const rad = (id, lage) => { const f = faktatext(id, lage); return `<li>${esc(f.text)}${f.underlag ? ` Underlag: ${esc(f.underlag.toLowerCase())}.` : ''}<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.kalla)}</a></li>`; };
+    const kids = FAKTAKORT.filter((k) => k.lage.includes('kids')).map((k) => k.fakta).concat(tolkningsscener('kids').map((s) => s.fakta)).filter((id, i, l) => id && l.indexOf(id) === i);
+    const vuxen = Object.keys(FAKTA).filter((id) => !kids.includes(id));
+    blad.innerHTML = `<h2>Om spelet</h2><p>Passa blicken är en lek, inte en metod. Tolkningarna har inga rätta svar, men faktakorten bygger på forskning och har källor.</p>
+      <p>Forskning om kroppsspråk är ofta osäker. Vill du veta vad någon känner är det säkraste att fråga.</p>
+      <p class="svag">Namnen och vilka kort ni har sett sparas bara i den här webbläsaren.</p>
+      ${S.mer ? `<h2 id="mertext">Spelets regler</h2><ul class="kallor">${Object.values(REGLER).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><h2>Källor i båda lägena</h2><ul class="kallor">${kids.map((id) => rad(id, 'kids')).join('')}</ul>
+      <h2>Källor bara i vuxenläget</h2><ul class="kallor">${vuxen.map((id) => rad(id, 'vuxen')).join('')}</ul>` : ''}
+      ${fot(`<button class="stor" id="hem">Till start</button><button class="tyst" id="mer" aria-expanded="${!!S.mer}">${S.mer ? 'Visa mindre' : 'Visa regler och källor'}</button>`)}`;
+    $('hem').onclick = hem; kopplaMer();
+  },
+};
+const UTAN_KRYSS = ['start', 'avsluta'], MITT_I = ['pass', 'rosta', 'svar', 'prata', 'charad1', 'charad2', 'charad3', 'charad4', 'utm1', 'utm2', 'utm3', 'efter'];
+function hem() { S = { ...TOM(), namn: S.namn, antal: S.antal, langd: S.langd }; rita(); }
+function rita() {
+  if (klocka) { clearInterval(klocka); klocka = null; }
+  if (S.lage && S.vy !== 'start' && S.vy !== 'vuxenfraga') rot.dataset.lage = S.lage;
+  // Läs mer fälls ihop igen så fort man går vidare.
+  const var_ = S.vy + '/' + (S.nr ?? '');
+  if (rita.var !== var_) { rita.var = var_; S.mer = false; }
+  blad.classList.toggle('mer', !!S.mer);
+  blad.classList.toggle('val', ['rosta', 'charad3', 'charad4', 'utm3', 'start', 'amnen'].includes(S.vy));   // sidor med val får lite mer plats
+  $('stang').hidden = UTAN_KRYSS.includes(S.vy); blad.scrollTop = 0;
+  VYER[S.vy]();
+  matMarginal();
+}
+addEventListener('resize', matMarginal);
+$('stang').onclick = () => { if (MITT_I.includes(S.vy)) { S.fore = S.vy; S.vy = 'avsluta'; rita(); } else hem(); };
+
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+function tick(nu) {
+  // Med minskad rörelse visas några stillbilder i lugn takt i stället för film.
+  const tid = scen3d.scen.tid, t = still.matches ? (Math.floor((nu - start) / 2500) % 4) * tid / 4 + 0.01 : (nu - start) / 1000;
+  if (!document.hidden) scen3d.rita(Math.max(0, t));
+  requestAnimationFrame(tick);
+}
+async function borja(d) {
+  if (d && VYER[d.vy] && Array.isArray(d.namn) && Array.isArray(d.spelare)) S = d;
+  window.claude?.hot?.snapshot?.(() => S);
+  try { rita(); } catch (e) { console.error(e); S = TOM(); rita(); }
+  try { const { Scen3d } = await import('./scen3d.js'); scen3d = new Scen3d($('duk')); scen3d.stegvis = !still.matches; scen3d.utanToning = still.matches; matMarginal(); scen3d.visa(...visaScen.arg); requestAnimationFrame(tick); }
+  catch (e) { console.error(e); $('skylt').textContent = 'Figurerna kunde inte ritas här. Prova en annan webbläsare.'; }
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(borja); else borja(window.claude?.hot?.data);
+</script></body></html>

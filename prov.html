@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#ffb185}canvas{width:390px;height:400px;display:block}</style><canvas id=d></canvas>
+<script type=module>import {Scen3d} from './scen3d.js';
+try{const d=new Scen3d(document.getElementById('d'));const m=await import('./'+(new URLSearchParams(location.search).get('m')||'scener')+'.js');const S=m.SCENER;window.ids=S.map(s=>s.id);window.tid=(i)=>S[i].tid;
+window.ta=(i,t,lage)=>{d.visa(S[i],lage||(S[i].lage.includes('vuxen')?'vuxen':'kids'));d.rita(t);return d.r.domElement.toDataURL('image/jpeg',.85)};}catch(e){window.fel=e.stack}window.klar=1</script>
