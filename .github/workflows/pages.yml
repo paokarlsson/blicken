@@ -37,8 +37,10 @@ jobs:
       - name: Samla spelets filer
         run: |
           mkdir _site
-          cp -r index.html *.js motor typsnitt LICENSE.txt _site/
+          cp -r index.html manifest.webmanifest *.js ikoner motor typsnitt LICENSE.txt _site/
           rm -f _site/kontroll.js
+          sed -i "s/const VERSION = 'utveckling'/const VERSION = '${GITHUB_SHA::12}'/" _site/sw.js
+          grep -q "${GITHUB_SHA::12}" _site/sw.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

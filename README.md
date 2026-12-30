@@ -34,6 +34,12 @@ Kör lokalt: `python3 -m http.server 8000`.
 - Kidsläget visar bara kort märkta `kids`. Testet söker också igenom alla kidstexter efter vuxenord.
 - Varje faktatext i `kort.js` har en källa med länk. Spelet säger själv att tolkningarna inte har några rätta svar.
 
+## Som app
+
+Spelet går att installera på hemskärmen (`manifest.webmanifest`, `ikoner/`) och spelas utan nät. `sw.js` sparar alla filer i mobilen.
+Läggs en ny fil till i spelet ska den in i `FILER` i `sw.js`; `node test.mjs` säger till annars. En ny version hämtas i bakgrunden och tar över
+nästa gång spelet öppnas. På `localhost` är den sparade kopian avstängd; prova den på `http://127.0.0.1:8000`.
+
 ## Publicering
 
 Varje push till `main` kör `.github/workflows/pages.yml`: först `node test.mjs`, sedan läggs spelets filer upp på GitHub Pages.

@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,">
+<link rel="icon" href="ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="ikoner/ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffc21a">
+<meta name="apple-mobile-web-app-title" content="Passa blicken">
 <title>Passa blicken</title>
 <meta name="claude:search" content="Sällskapsspel på svenska om kroppsspråk för 2–8 spelare runt en mobil. Tecknade 3D-figurer spelar korta scener utan ord om kärlek, jobbet, gymmet, kompisar, släkten och familjen, och spelarna tolkar, gissar forskningen, gör charader och utmaningar. Har ett kidsläge för 10–14 år och ett vuxenläge. Partylek med faktakort och källor.">
 <style>
@@ -96,12 +100,17 @@ const TID_CHARAD = 45;
 let scen3d = null, start = performance.now(), klocka = null;
 // namn är de sparade namnen. spelare är de som är med i matchen: namnen, eller numrerade platser när man spelar utan namn (anonym).
 const TOM = () => ({ vy: 'start', lage: null, namn: [], spelare: [], anonym: false, antal: 4, amnen: null, langd: 12 });
+/** Ämnets färg på scenen och på mobilens statusrad. */
+function fargsatt(a) {
+  rot.style.setProperty('--farg', a.farg); rot.style.setProperty('--ljus', a.ljus);
+  document.querySelector('meta[name=theme-color]').content = a.farg;
+}
 let S = { ...TOM(), namn: minne.las('spelare', []).filter((n) => typeof n === 'string').slice(0, 8) };
 
 /* ------------------------------------------------------------------ scenen */
 function visaScen(id, lage, plats) {
   const s = losScen(scenMed(id), lage), a = AMNEN[s.amne];
-  rot.style.setProperty('--farg', a.farg); rot.style.setProperty('--ljus', a.ljus);
+  fargsatt(a);
   $('skylt').textContent = plats || '';
   const nyckel = id + '/' + lage;
   if (visaScen.nu !== nyckel) { visaScen.nu = nyckel; visaScen.arg = [scenMed(id), lage]; start = performance.now(); if (scen3d) scen3d.visa(...visaScen.arg); }
@@ -110,7 +119,7 @@ const K = () => kortet(S.lek[S.nr], S.lage, S.spelare);
 /** Kortets scen. Kort som har ett eget ämne (tema) får ämnets färg, även när bakgrundsscenen är lånad. */
 function visaKortetsScen(k) {
   visaScen(k.scenId, S.lage, k.typ === 'scen' ? k.plats : '');
-  const a = AMNEN[k.tema]; if (a) { rot.style.setProperty('--farg', a.farg); rot.style.setProperty('--ljus', a.ljus); }
+  const a = AMNEN[k.tema]; if (a) { fargsatt(a); }
 }
 /** Så mycket av duken som är täckt upptill (skylt och kryss) och nedtill (bladets rundade kant), i bildpunkter. */
 function matMarginal() {
@@ -195,7 +204,10 @@ const VYER = {
     blad.innerHTML = `<h1>Passa blicken</h1><p>Sällskapsspelet om allt vi säger utan ord.</p>
       <button class="stor" id="kids">Kidsläge<small>10–14 år, för hela familjen</small></button>
       <button class="stor" id="vuxen">Vuxenläge<small>Kärlek, jobb och vassare skämt</small></button>
+      <button class="tyst" id="installera" hidden>Installera som app</button>
+      <p class="svag" id="iosrad" hidden>Vill du ha spelet som app? Tryck på Dela och sedan Lägg till på hemskärmen.</p>
       <button class="tyst" id="om">Om spelet och källorna</button>`;
+    visaInstallera();
     $('kids').onclick = () => { S.lage = 'kids'; S.amnen = null; S.vy = 'spelare'; rita(); };
     $('vuxen').onclick = () => { S.vy = 'vuxenfraga'; rita(); };
     $('om').onclick = () => { S.lage = S.lage || 'kids'; S.vy = 'kallor'; rita(); };
@@ -445,6 +457,27 @@ const VYER = {
   },
 };
 const UTAN_KRYSS = ['start', 'avsluta'], MITT_I = ['pass', 'rosta', 'svar', 'prata', 'charad1', 'charad2', 'charad3', 'charad4', 'utm1', 'utm2', 'utm3', 'efter'];
+/* ------------------------------------------------------------------ som app */
+let fragaInstallera = null;   // webbläsarens egen installationsfråga, när den erbjuder en
+const somApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function visaInstallera() {
+  const knapp = $('installera'); if (!knapp) return;
+  knapp.hidden = !fragaInstallera;
+  knapp.onclick = async () => { const f = fragaInstallera; if (!f) return; fragaInstallera = null; await f.prompt(); visaInstallera(); };
+  $('iosrad').hidden = somApp || typeof navigator.standalone !== 'boolean' || !document.querySelector('link[rel=manifest]') || window.top !== window;
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); fragaInstallera = e; visaInstallera(); });
+addEventListener('appinstalled', () => { fragaInstallera = null; visaInstallera(); });
+// Spelet sparas i mobilen. Väntar en ny version tar den över direkt när spelet öppnas, så länge ingen har hunnit börja.
+// På localhost används ingen sparad kopia, så att ändringar i koden syns.
+if ('serviceWorker' in navigator && window.top === window && location.hostname !== 'localhost') {
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    if (!reg.waiting || !navigator.serviceWorker.controller || S.vy !== 'start') return;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (S.vy === 'start') location.reload(); }, { once: true });
+    reg.waiting.postMessage('ta-over');
+  }).catch(() => {});
+}
+
 function hem() { S = { ...TOM(), namn: S.namn, antal: S.antal, langd: S.langd }; rita(); }
 function rita() {
   if (klocka) { clearInterval(klocka); klocka = null; }

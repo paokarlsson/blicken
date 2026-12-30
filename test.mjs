@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { SCENER, scenMed } from './scener.js';
 import { losScen, BARNNAMN } from './roller.js';
 import { AMNEN, FAKTA, FAKTAKORT, CHARADER, VEM, UTMANINGAR, JAG, PRATA, REGLER } from './kort.js';
@@ -78,5 +79,14 @@ assert.deepEqual(vinnare(jag, [2, 2, 0, 2]), [0, 1, 3]); assert.deepEqual(vinnar
 assert.deepEqual(vinnare({ ...jag, aktor: null }, [1, 1, 1]), []); assert.deepEqual(vinnare({ typ: 'vem', sort: 'vem' }, [2, 2, 0]), [0, 1]);
 const st = { A: { lika: 3, ratt: 0, scen: 1, roster: 0 }, B: { lika: 3, ratt: 2, scen: 0, roster: 0 } };
 assert.deepEqual(priser(['A', 'B'], st).map((p) => [p.titel, p.namn]), [['Forskaren', ['B']], ['Skådisen', ['A']]]);
+// 6. Appen utan nät: sw.js ska spara varje fil som spelet laddar, och inget som saknas (då misslyckas hela installationen).
+{
+  const har = (f) => new URL(f, import.meta.url);
+  const filer = [...readFileSync(har('sw.js'), 'utf8').match(/const FILER = \[([^]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  for (const f of filer) assert.ok(existsSync(har(f)), `sw.js: ${f} finns inte`);
+  const js = (m) => readdirSync(har(m || './'), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (m || e.name === 'motor' ? js(`${m}${e.name}/`) : []) : e.name.endsWith('.js') ? [m + e.name] : []));
+  for (const f of js('')) if (!['sw.js', 'kontroll.js'].includes(f)) assert.ok(filer.includes(f), `sw.js: ${f} saknas i FILER`);
+  for (const i of JSON.parse(readFileSync(har('manifest.webmanifest'), 'utf8')).icons) assert.ok(filer.includes(i.src), `sw.js: ${i.src} saknas i FILER`);
+}
 console.log('Alla tester gick igenom.', SCENER.length, 'scener,', tolkningsscener('kids').length, 'tolkningskort i kidsläget,', tolkningsscener('vuxen').length, 'i vuxenläget.');
 console.log('Kort:', { fakta: FAKTAKORT.length, charader: CHARADER.length, vem: VEM.length, utmaningar: UTMANINGAR.length, gissamig: JAG.length, prataom: PRATA.length, faktatexter: Object.keys(FAKTA).length }, 'Fördelning i 300 matcher:', JSON.stringify(antal));

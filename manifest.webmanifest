@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Passa blicken",
+  "short_name": "Passa blicken",
+  "description": "Sällskapsspel om kroppsspråk för 2–8 spelare runt en mobil.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffc21a",
+  "theme_color": "#ffc21a",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "ikoner/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikoner/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikoner/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "ikoner/ikon-enfargad.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ]
+}
